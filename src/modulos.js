@@ -17,24 +17,15 @@ export const PERFIS = [
 const TODOS = PERFIS
 
 // pronto: false → aparece como "Em breve".
-// fontePorPerfil: quando um perfil vê o card mas não pode ler a tabela
-// principal, indica de onde vêm os dados para ele (listas e seletores).
 export const MODULOS = [
   {
     id: 'acolhidos',
     titulo: 'Acolhidos',
     descricao: 'Cadastro, entradas, saídas e prorrogações.',
     tabelas: ['acolhido', 'passagem', 'prorrogacao'],
-    // Ficha completa (tabela acolhido): Direção, Coordenação, Psicologia,
-    // Assistência Social e Recepção (RLS alterado em 2026-12-02).
-    // Cuidador(a) continua vendo o card, mas lê só a view acolhido_resumo
-    // (id, nome, foto_url, situacao). Isso vale para TODA lista ou seletor
-    // de acolhido usado por esse perfil, inclusive em outros módulos
-    // (atividades, ocorrências, passagem de turno). Use fonteAcolhidos(perfil).
+    // Todos os perfis ativos leem a tabela acolhido completa (RLS revisto
+    // em 2026-12-02). Listas e seletores de acolhido usam sempre essa tabela.
     perfis: TODOS,
-    fontePorPerfil: {
-      'Cuidador(a)': { tabela: 'acolhido_resumo', colunas: 'id, nome, foto_url, situacao' },
-    },
     pronto: false,
     icone: 'pessoas',
   },
@@ -133,11 +124,3 @@ export const MODULOS = [
 ]
 
 export const modulosDoPerfil = (perfil) => MODULOS.filter((m) => m.perfis.includes(perfil))
-
-// De onde ler a lista de acolhidos para um perfil.
-// Ex.: const { tabela, colunas } = fonteAcolhidos(perfil)
-//      supabase.from(tabela).select(colunas)
-export function fonteAcolhidos(perfil) {
-  const acolhidos = MODULOS.find((m) => m.id === 'acolhidos')
-  return acolhidos.fontePorPerfil?.[perfil] ?? { tabela: 'acolhido', colunas: '*' }
-}
