@@ -1,5 +1,6 @@
 import './style.css'
 import { supabase } from './supabase.js'
+import { telaPainel, escapar } from './painel.js'
 
 const app = document.querySelector('#app')
 
@@ -57,18 +58,18 @@ function traduzirErro(error) {
   return 'Não foi possível entrar. Tente novamente.'
 }
 
-const escapar = (t) =>
-  String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-
 function telaCarregando() {
+  app.classList.remove('app--painel')
   app.innerHTML = `<div class="card"><p class="muted">Carregando…</p></div>`
 }
 
 function telaLogin(aviso = '') {
+  app.classList.remove('app--painel')
   app.innerHTML = `
     <form class="card" id="form-login" novalidate>
-      <h1>Luz do Mundo</h1>
-      <p class="muted">Entre com seu e-mail e senha.</p>
+      <img class="login-logo" src="/logo-casa-recorte.png" alt="" width="112" height="112" />
+      <h1 class="login-titulo">Casa Luz do Mundo</h1>
+      <p class="muted login-subtitulo">Entre com seu e-mail e senha.</p>
 
       <label for="email">E-mail</label>
       <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required />
@@ -114,16 +115,6 @@ function telaLogin(aviso = '') {
   })
 }
 
-function telaInicio(funcionario) {
-  app.innerHTML = `
-    <section class="card">
-      <h1>Olá, ${escapar(funcionario.nome)} · perfil ${escapar(funcionario.perfil)}</h1>
-      <button type="button" class="secundario" id="btn-sair">Sair</button>
-    </section>
-  `
-  document.querySelector('#btn-sair').addEventListener('click', () => sair())
-}
-
 // Mesma regra do banco (privado.meu_perfil()): sem acesso se estiver
 // inativo, desligado ou com perfil 'Sem acesso'.
 function acessoLiberado(f) {
@@ -162,7 +153,7 @@ async function carregarFuncionario(user, { loginNovo = false } = {}) {
   }
 
   logado = true
-  telaInicio(funcionario)
+  telaPainel(app, funcionario, { onSair: () => sair() })
 }
 
 async function iniciar() {

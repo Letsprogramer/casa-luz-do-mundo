@@ -1,0 +1,33 @@
+<!doctype html>
+<!--
+  Pré-visualização do painel SÓ PARA DESENVOLVIMENTO (não entra no build).
+  Abra com o "npm run dev" rodando:
+    http://localhost:5173/dev/painel.html?perfil=Recepção
+  Não fala com o Supabase: usa um funcionário fictício.
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <title>Pré-visualização do painel</title>
+  </head>
+  <body>
+    <main id="app" class="app"></main>
+    <script type="module">
+      import '/src/style.css'
+      import { telaPainel } from '/src/painel.js'
+      import { PERFIS } from '/src/modulos.js'
+
+      const params = new URLSearchParams(location.search)
+      const perfil = PERFIS.includes(params.get('perfil')) ? params.get('perfil') : 'Direção'
+      const nome = params.get('nome') || 'Maria Aparecida dos Santos'
+
+      telaPainel(document.querySelector('#app'), { nome, perfil }, {
+        onSair: () => alert('Sair (pré-visualização)'),
+      })
+    </script>
+  </body>
+</html>

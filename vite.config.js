@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon-32.png', 'apple-touch-icon.png', 'logo-casa-recorte.png'],
       devOptions: { enabled: true },
       manifest: {
         name: 'Luz do Mundo',
@@ -16,11 +16,16 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone',
         theme_color: '#2F5D8A',
-        background_color: '#ffffff',
+        background_color: '#ffffff', // combina com o fundo branco dos ícones
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          {
+            src: 'icons/icon-512-maskable.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
         ],
       },
     }),
