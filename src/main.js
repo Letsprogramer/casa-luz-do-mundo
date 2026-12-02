@@ -3,6 +3,40 @@ import { supabase } from './supabase.js'
 
 const app = document.querySelector('#app')
 
+// --- Expiração de sessão (7 dias) -------------------------------------------
+// A regra oficial está no banco (RLS); isto aqui só antecipa o aviso no app.
+const CHAVE_LOGIN_EM = 'luz:loginEm'
+const VALIDADE_SESSAO_MS = 7 * 24 * 60 * 60 * 1000
+const MSG_SESSAO_EXPIRADA = 'Sua sessão expirou. Entre novamente.'
+const MSG_ACESSO_NAO_LIBERADO = 'Acesso não liberado'
+
+const salvarHoraLogin = () => localStorage.setItem(CHAVE_LOGIN_EM, String(Date.now()))
+const limparHoraLogin = () => localStorage.removeItem(CHAVE_LOGIN_EM)
+
+function sessaoVencida() {
+  const loginEm = Number(localStorage.getItem(CHAVE_LOGIN_EM))
+  if (!loginEm) return false // sem data salva: quem decide é o banco (RLS)
+  return Date.now() - loginEm >= VALIDADE_SESSAO_MS
+}
+
+let logado = false
+
+async function sair(aviso = '') {
+  logado = false
+  limparHoraLogin()
+  await supabase.auth.signOut()
+  telaLogin(aviso)
+}
+
+async function verificarValidade() {
+  if (logado && sessaoVencida()) await sair(MSG_SESSAO_EXPIRADA)
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') verificarValidade()
+})
+window.addEventListener('focus', verificarValidade)
+
 const MENSAGENS_ERRO = {
   invalid_credentials: 'E-mail ou senha incorretos.',
   email_not_confirmed: 'Confirme seu e-mail antes de entrar.',
@@ -75,7 +109,8 @@ function telaLogin(aviso = '') {
       return
     }
 
-    await carregarFuncionario(data.user)
+    salvarHoraLogin()
+    await carregarFuncionario(data.user, { loginNovo: true })
   })
 }
 
@@ -86,34 +121,47 @@ function telaInicio(funcionario) {
       <button type="button" class="secundario" id="btn-sair">Sair</button>
     </section>
   `
-  document.querySelector('#btn-sair').addEventListener('click', async () => {
-    await supabase.auth.signOut()
-    telaLogin()
-  })
+  document.querySelector('#btn-sair').addEventListener('click', () => sair())
 }
 
-async function carregarFuncionario(user) {
+// Mesma regra do banco (privado.meu_perfil()): sem acesso se estiver
+// inativo, desligado ou com perfil 'Sem acesso'.
+function acessoLiberado(f) {
+  return f.acesso_ativo === true &&f.desligado_em == null && f.perfil !== 'Sem acesso'
+}
+
+// loginNovo = true  →a pessoa acabou de digitar e-mail/senha (sessão novinha).
+// loginNovo = false → sessão restaurada ao abrir o app.
+async function carregarFuncionario(user, { loginNovo = false } = {}) {
   telaCarregando()
 
   const { data: funcionario, error } = await supabase
     .from('funcionario')
-    .select('nome, perfil, acesso_ativo')
+    .select('nome, perfil, acesso_ativo, desligado_em')
     .eq('auth_user_id', user.id)
     .maybeSingle()
 
   if (error) {
     console.error(error)
-    await supabase.auth.signOut()
-    telaLogin('Não foi possível verificar seu acesso. Tente novamente.')
+    await sair('Não foi possível verificar seu acesso. Tente novamente.')
     return
   }
 
-  if (!funcionario || funcionario.acesso_ativo === false) {
-    await supabase.auth.signOut()
-    telaLogin('Acesso não liberado')
+  if (!funcionario) {
+    // Busca vazia. Logo após um login com senha a sessão é nova, então o RLS
+    // de 7 dias não pode ser o motivo: a pessoa não tem cadastro. Já numa
+    // sessão restaurada (ou com data vencida), o vazio é a expiração.
+    const expirou = !loginNovo || sessaoVencida()
+    await sair(expirou ? MSG_SESSAO_EXPIRADA : MSG_ACESSO_NAO_LIBERADO)
     return
   }
 
+  if (!acessoLiberado(funcionario)) {
+    await sair(MSG_ACESSO_NAO_LIBERADO)
+    return
+  }
+
+  logado = true
   telaInicio(funcionario)
 }
 
@@ -123,9 +171,12 @@ async function iniciar() {
     data: { session },
   } = await supabase.auth.getSession()
 
-  if (session?.user) {
+  if (session?.user && sessaoVencida()) {
+    await sair(MSG_SESSAO_EXPIRADA)
+  } else if (session?.user) {
     await carregarFuncionario(session.user)
   } else {
+    limparHoraLogin()
     telaLogin()
   }
 }
